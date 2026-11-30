@@ -1,0 +1,98 @@
+# Moonly Animals
+
+Macro automática y gratuita para **Party Animals**. Crea sola una partida personalizada **privada contra bots**, la juega y vuelve a empezar, para que vayas sumando experiencia sin estar delante.
+
+Funciona en **Windows**, **macOS** y **Linux**. Es software libre (licencia MIT): puedes usarlo, copiarlo, modificarlo y compartirlo.
+
+> Moonly Animals no tiene relación con Recreate Games ni con Party Animals. Es un proyecto de la comunidad. Úsalo bajo tu responsabilidad.
+
+## Descargar
+
+Ve a **[Releases](../../releases/latest)** y descarga el archivo de tu sistema:
+
+| Sistema | Archivo |
+|---|---|
+| Windows 10/11 | `MoonlyAnimals-Windows.exe` |
+| macOS (Apple Silicon: M1, M2, M3…) | `MoonlyAnimals-macOS.dmg` |
+| Linux | `MoonlyAnimals-Linux.tar.gz` |
+
+¿Tienes un Mac con Intel o prefieres no usar ejecutables? Usa directamente el código: mira [Usar el código](#usar-el-código).
+
+### Primera vez en Windows
+
+Windows puede avisar con «Windows protegió su PC» porque el programa no está firmado. Pulsa **Más información → Ejecutar de todas formas**.
+
+### Primera vez en macOS
+
+1. Abre el `.dmg` y arrastra **Moonly Animals** a **Aplicaciones**.
+2. La primera vez, haz **clic derecho → Abrir** (la app no está firmada por Apple). Si macOS no te deja, ve a **Configuración del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**.
+3. Dale permiso en **Privacidad y seguridad** a:
+   - **Grabación de pantalla** (para ver los botones del juego).
+   - **Accesibilidad** (para pulsar teclas y hacer clic).
+4. En Mac, Party Animals se abre a través de **GameHub**.
+
+## Qué hace
+
+1. Abre Steam → Party Animals (en Mac, a través de GameHub).
+2. Crea una partida personalizada: **Último en pie → Modo clásico → Valle Caimán**, la pone en **privado** y añade un bot IA difícil en tu equipo y uno fácil en el rival.
+3. Pulsa **EMPEZAR** y, durante la partida, se mueve (A / D) para no quedarse quieto.
+4. Al terminar, lee la experiencia ganada, vuelve al lobby y empieza otra. Puede **pararse sola** al llegar al máximo diario de experiencia.
+5. Cierra sola los avisos del juego (anuncios, notas del parche, contraseña de la sala).
+
+**Nunca** entra en partidas online ni en «Partida rápida»: solo juega en salas privadas contra bots.
+
+## Atajos
+
+| Acción | Windows / Linux | Mac |
+|---|---|---|
+| Pausar / reanudar | `F8` | `fn + F8` |
+| Detener | `F10` | `fn + F10` |
+
+También puedes usar los botones **INICIAR / DETENER** de la ventana.
+
+## Usar el código
+
+Todo el programa es un único archivo: [`moonly_animals.py`](moonly_animals.py). Necesitas Python 3.9 o superior.
+
+```bash
+python3 moonly_animals.py
+```
+
+La primera vez instala solo lo que le falta (librerías de Python en un entorno aislado y, en Linux, herramientas del sistema). Opciones útiles:
+
+| Opción | Qué hace |
+|---|---|
+| `--consola` | Sin ventana, todo en la terminal |
+| `--iniciar` | Abre la ventana y empieza directamente |
+| `--solo-macro` | Solo A/D + EMPEZAR (ya estás en el lobby o jugando) |
+| `--sin-abrir` | No abre Steam ni el juego (ya están abiertos) |
+| `--calibrar NOMBRE` | Vuelve a capturar una imagen del juego (ej. `--calibrar aplicar`) |
+| `--listar` | Muestra las imágenes que usa la macro |
+
+Si el juego cambia algún botón y la macro deja de reconocerlo, usa `--calibrar` con el nombre que muestra `--listar`.
+
+## Dónde guarda tus datos
+
+Tu historial de experiencia, el registro y las imágenes calibradas se quedan **solo en tu ordenador**:
+
+- Código (`moonly_animals.py`): en la carpeta `moonly_animals_datos/`, junto al archivo.
+- Windows (`.exe`): `%APPDATA%\Moonly Animals`
+- macOS (`.app`): `~/Library/Application Support/Moonly Animals`
+- Linux (ejecutable): `~/.local/share/moonly-animals`
+
+## Compilar tú mismo
+
+Cada vez que se publica una etiqueta `v*`, GitHub Actions compila el `.exe`, el `.dmg` y la versión de Linux y los sube a Releases ([`.github/workflows/release.yml`](.github/workflows/release.yml)). Para hacerlo en tu equipo:
+
+```bash
+pip install pyinstaller numpy opencv-python-headless mss
+pyinstaller --onefile --windowed --name MoonlyAnimals moonly_animals.py
+```
+
+## Contribuir
+
+Las mejoras son bienvenidas: abre un *issue* o un *pull request*. Una norma: el programa debe seguir siendo **un solo archivo** y funcionar en Windows, macOS y Linux.
+
+## Licencia
+
+[MIT](LICENSE): uso libre, también comercial, manteniendo el aviso de copyright.
