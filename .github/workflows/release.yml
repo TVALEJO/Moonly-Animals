@@ -1,0 +1,84 @@
+name: Compilar y publicar
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compilar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            extra: ""
+          - os: macos-latest
+            extra: "pyobjc-framework-Quartz pyobjc-framework-ScreenCaptureKit pyobjc-framework-Vision"
+          - os: ubuntu-latest
+            extra: "evdev"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          pip install "pyinstaller>=6.10" "numpy>=1.24" "opencv-python-headless>=4.8" "mss>=9.0" ${{ matrix.extra }}
+
+      - name: Compilar (Windows → .exe)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --name "MoonlyAnimals" \
+            --hidden-import cv2 --hidden-import mss --hidden-import numpy moonly_animals.py
+          mkdir -p salida
+          cp dist/MoonlyAnimals.exe salida/MoonlyAnimals-Windows.exe
+
+      - name: Compilar (macOS → .dmg)
+        if: runner.os == 'macOS'
+        run: |
+          pyinstaller --noconfirm --windowed --name "Moonly Animals" \
+            --osx-bundle-identifier io.github.tvalejo.moonly-animals \
+            --hidden-import Quartz --hidden-import ScreenCaptureKit --hidden-import Vision \
+            --hidden-import cv2 --hidden-import mss --hidden-import numpy moonly_animals.py
+          mkdir -p dmg salida
+          cp -R "dist/Moonly Animals.app" dmg/
+          ln -s /Applications dmg/Aplicaciones
+          hdiutil create -volname "Moonly Animals" -srcfolder dmg -ov -format UDZO salida/MoonlyAnimals-macOS.dmg
+
+      - name: Compilar (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          pyinstaller --noconfirm --onefile --name "moonly-animals" \
+            --hidden-import cv2 --hidden-import mss --hidden-import numpy --hidden-import evdev moonly_animals.py
+          mkdir -p salida
+          tar -czf salida/MoonlyAnimals-Linux.tar.gz -C dist moonly-animals
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moonly-animals-${{ runner.os }}
+          path: salida/*
+
+  publicar:
+    needs: compilar
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: salida
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Moonly Animals ${{ github.ref_name }}
+          files: salida/*
+          generate_release_notes: true

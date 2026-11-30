@@ -1,0 +1,11 @@
+# Datos personales de cada usuario (historial, registro, capturas, entorno)
+moonly_animals_datos/
+*.log
+*.lock
+# Compilación
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc
+.DS_Store
