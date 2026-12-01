@@ -32,7 +32,11 @@ Opciones:  --consola         sin ventana, todo en la terminal
            --listar          muestra las imágenes que usa la macro
 
 Los datos (entorno de Python, imágenes calibradas, registro) se guardan en la
-carpeta «moonly_animals_datos» junto a este archivo.
+carpeta «moonly_animals_datos» junto a este archivo. Opcional: el interruptor
+«Guardar en la nube» pasa el historial y las imágenes calibradas a OneDrive,
+Google Drive, iCloud Drive o Dropbox (carpeta «Moonly Animals»).
+
+Código libre (MIT): https://github.com/TVALEJO/Moonly-Animals
 """
 from __future__ import annotations
 
@@ -96,7 +100,58 @@ def _carpeta_datos() -> Path:
 
 DATOS = _carpeta_datos()
 VENV = DATOS / "venv"
-PLANTILLAS_USUARIO = DATOS / "plantillas"
+AJUSTES = DATOS / "ajustes.json"   # siempre local: dice dónde están los demás datos
+NOMBRE_CARPETA_NUBE = "Moonly Animals"
+
+
+def nubes_detectadas() -> List[Tuple[str, Path]]:
+    """Carpetas de iCloud Drive, OneDrive, Google Drive y Dropbox que la app de cada
+    nube sincroniza en este equipo. Guardar ahí = copia en la nube sin claves ni APIs."""
+    casa = Path.home()
+    candidatas: List[Tuple[str, Path]] = []
+    if SISTEMA == "mac":
+        candidatas.append(("iCloud Drive", casa / "Library/Mobile Documents/com~apple~CloudDocs"))
+        nube = casa / "Library/CloudStorage"
+        for carpeta in sorted(nube.iterdir()) if nube.is_dir() else []:
+            nombre = carpeta.name
+            if nombre.startswith("OneDrive"):
+                candidatas.append(("OneDrive", carpeta))
+            elif nombre.startswith("GoogleDrive"):
+                unidad = next((carpeta / n for n in ("Mi unidad", "My Drive") if (carpeta / n).is_dir()), carpeta)
+                candidatas.append(("Google Drive", unidad))
+            elif nombre.startswith("Dropbox"):
+                candidatas.append(("Dropbox", carpeta))
+    elif SISTEMA == "windows":
+        for variable in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
+            if os.environ.get(variable):
+                candidatas.append(("OneDrive", Path(os.environ[variable])))
+        candidatas += [("OneDrive", casa / "OneDrive"), ("iCloud Drive", casa / "iCloudDrive"),
+                       ("Dropbox", casa / "Dropbox")]
+        for letra in "GHIJKLMNOPQRSTUVWXYZ":
+            for unidad in ("Mi unidad", "My Drive"):
+                candidatas.append(("Google Drive", Path(f"{letra}:/{unidad}")))
+    candidatas += [("Dropbox", casa / "Dropbox"), ("OneDrive", casa / "OneDrive"),
+                   ("Google Drive", casa / "Google Drive"), ("Google Drive", casa / "GoogleDrive")]
+    vistas, resultado = set(), []
+    for nombre, ruta in candidatas:
+        with contextlib.suppress(OSError):
+            if ruta.is_dir() and ruta.resolve() not in vistas:
+                vistas.add(ruta.resolve())
+                resultado.append((nombre, ruta))
+    return resultado
+
+
+def _nube_configurada() -> Optional[Path]:
+    """Carpeta «Moonly Animals» de la nube elegida, o None si se guarda solo en local."""
+    with contextlib.suppress(OSError, ValueError):
+        ruta = json.loads(AJUSTES.read_text("utf-8")).get("nube")
+        if ruta and Path(ruta).parent.is_dir():  # la nube sigue instalada y accesible
+            return Path(ruta)
+    return None
+
+
+COMPARTIDOS = _nube_configurada() or DATOS   # historial + imágenes calibradas
+PLANTILLAS_USUARIO = COMPARTIDOS / "plantillas"
 DIAGNOSTICO = DATOS / "diagnostico"
 REGISTRO = DATOS / "macro.log"
 
@@ -6155,7 +6210,7 @@ def leer_xp_recompensas(captura: Captura) -> Optional[int]:
 # =============================================================================
 # 9a. HISTORIAL PERMANENTE (partidas y XP de siempre, no solo de esta sesión)
 # =============================================================================
-HISTORIAL = DATOS / "historial.json"
+HISTORIAL = COMPARTIDOS / "historial.json"
 
 
 def _importar_del_registro() -> List[Dict[str, object]]:
@@ -6185,8 +6240,8 @@ class Historial:
 
     TOPE_CEROS = 2   # partidas seguidas con 0 XP para dar por alcanzado el máximo diario
 
-    def __init__(self, ruta: Path = HISTORIAL) -> None:
-        self.ruta = ruta
+    def __init__(self, ruta: Optional[Path] = None) -> None:
+        ruta = self.ruta = ruta or HISTORIAL
         self._candado = threading.Lock()
         self.partidas: List[Dict[str, object]] = []
         try:
@@ -6213,6 +6268,18 @@ class Historial:
             temporal = self.ruta.with_suffix(".tmp")
             temporal.write_text(json.dumps({"version": 2, "partidas": self.partidas}, indent=1), "utf-8")
             temporal.replace(self.ruta)
+
+    def mudar(self, destino: Path) -> None:
+        """Pasa el historial a otra carpeta (nube ↔ local) uniendo las partidas que ya
+        hubiera allí: así varios equipos comparten un mismo historial sin duplicados."""
+        with contextlib.suppress(OSError, ValueError):
+            otras = json.loads(destino.read_text("utf-8")).get("partidas", [])
+            with self._candado:
+                conocidas = {p["inicio"] for p in self.partidas}
+                self.partidas += [p for p in otras if p.get("inicio") not in conocidas]
+                self.partidas.sort(key=lambda p: p["inicio"])
+        self.ruta = destino
+        self.guardar()
 
     def anotar(self, inicio: float, fin: float, xp: Optional[int]) -> None:
         with self._candado:
@@ -7116,17 +7183,14 @@ class PestanasLienzo:
         avanzar()
 
 
-AJUSTES = DATOS / "ajustes.json"
-
-
-def leer_ajustes() -> Dict[str, bool]:
-    ajustes = {"minimizar": True, "parar_en_tope": True}
+def leer_ajustes() -> Dict[str, object]:
+    ajustes: Dict[str, object] = {"minimizar": True, "parar_en_tope": True, "nube": None}
     with contextlib.suppress(OSError, ValueError):
         ajustes.update(json.loads(AJUSTES.read_text("utf-8")))
     return ajustes
 
 
-def guardar_ajustes(ajustes: Dict[str, bool]) -> None:
+def guardar_ajustes(ajustes: Dict[str, object]) -> None:
     with contextlib.suppress(OSError):
         AJUSTES.parent.mkdir(parents=True, exist_ok=True)
         AJUSTES.write_text(json.dumps(ajustes, indent=1), "utf-8")
@@ -7171,8 +7235,8 @@ class App:
         self.raiz = tk.Tk()
         self.raiz.title("Moonly Animals")
         self.raiz.configure(bg=self.C["fondo"])
-        self.raiz.geometry("460x700")
-        self.raiz.minsize(420, 660)
+        self.raiz.geometry("460x770")
+        self.raiz.minsize(420, 730)
         self.cola: "queue.Queue[tuple]" = queue.Queue()
         self.hilo: Optional[threading.Thread] = None
         self.control: Optional[Control] = None
@@ -7201,6 +7265,7 @@ class App:
         ajustes = leer_ajustes()
         self.minimizar = tk.BooleanVar(value=ajustes["minimizar"])
         self.parar_en_tope = tk.BooleanVar(value=ajustes["parar_en_tope"])
+        self.nube = tk.BooleanVar(value=COMPARTIDOS != DATOS)
         self._construir()
         self._fijar_estado("Detenida", "Pulsa INICIAR: la macro sabe dónde está el juego y sigue sola")
         self.raiz.protocol("WM_DELETE_WINDOW", self.cerrar)
@@ -7213,7 +7278,63 @@ class App:
         boton.set_activo(activo)
 
     def _guardar_ajustes(self) -> None:
-        guardar_ajustes({"minimizar": self.minimizar.get(), "parar_en_tope": self.parar_en_tope.get()})
+        guardar_ajustes({"minimizar": self.minimizar.get(), "parar_en_tope": self.parar_en_tope.get(),
+                         "nube": str(COMPARTIDOS) if COMPARTIDOS != DATOS else None})
+
+    def _texto_nube(self) -> str:
+        if COMPARTIDOS == DATOS:
+            nubes = nubes_detectadas()
+            if nubes:
+                return "Opcional: historial e imágenes en " + " / ".join(dict.fromkeys(n for n, _ in nubes))
+            return "Opcional: elige la carpeta de tu nube (OneDrive, Drive, iCloud…)"
+        nombre = next((n for n, r in nubes_detectadas() if r == COMPARTIDOS.parent), None)
+        return f"Sincronizado en {nombre or COMPARTIDOS.parent.name} › {NOMBRE_CARPETA_NUBE}"
+
+    def _elegir_nube(self) -> Optional[Path]:
+        """Nube detectada (si hay una) o la que elija el usuario."""
+        nubes = nubes_detectadas()
+        if len(nubes) == 1:
+            return nubes[0][1]
+        from tkinter import filedialog
+        inicial = str(nubes[0][1]) if nubes else str(Path.home())
+        elegida = filedialog.askdirectory(
+            parent=self.raiz, initialdir=inicial, mustexist=True,
+            title="Elige la carpeta de tu nube (OneDrive, Google Drive, iCloud Drive, Dropbox…)")
+        return Path(elegida) if elegida else None
+
+    def _cambiar_nube(self) -> None:
+        """Activa o desactiva la nube moviendo historial e imágenes calibradas."""
+        global COMPARTIDOS, PLANTILLAS_USUARIO, HISTORIAL
+        if self.nube.get():
+            raiz_nube = self._elegir_nube()
+            if raiz_nube is None:
+                self.nube.set(False)
+                self.sw_nube.pintar()
+                return
+            destino = raiz_nube / NOMBRE_CARPETA_NUBE
+        else:
+            destino = DATOS
+        origen = COMPARTIDOS
+        try:
+            destino.mkdir(parents=True, exist_ok=True)
+            if (origen / "plantillas").is_dir():
+                (destino / "plantillas").mkdir(exist_ok=True)
+                for archivo in (origen / "plantillas").iterdir():
+                    if archivo.is_file() and not (destino / "plantillas" / archivo.name).exists():
+                        shutil.copy2(archivo, destino / "plantillas" / archivo.name)
+            self.historial.mudar(destino / "historial.json")
+        except OSError as error:
+            self.cola.put(("log", f"✖ No pude usar esa carpeta: {error}"))
+            self.nube.set(origen != DATOS)
+            self.sw_nube.pintar()
+            return
+        COMPARTIDOS, PLANTILLAS_USUARIO, HISTORIAL = (destino, destino / "plantillas",
+                                                      destino / "historial.json")
+        self._guardar_ajustes()
+        self.lz.itemconfigure(self.sw_nube.detalle, text=self._texto_nube())
+        self.cola.put(("log", "☁ Datos en la nube: " + str(destino) if destino != DATOS
+                       else "Datos guardados solo en este equipo."))
+        self._pedir_maquetado()
 
     def _construir(self) -> None:
         tk, C = self.tk, self.C
@@ -7242,6 +7363,8 @@ class App:
                                          self._guardar_ajustes)
         self.sw_minimizar = InterruptorLienzo(self, self.minimizar, "Ocultar esta ventana al jugar",
                                               "Para no tapar el juego", self._guardar_ajustes)
+        self.sw_nube = InterruptorLienzo(self, self.nube, "Guardar en la nube", self._texto_nube(),
+                                         self._cambiar_nube)
         self.t_actividad = lz.create_text(0, 0, text="ACTIVIDAD", anchor="nw", fill=C["tenue"],
                                           font=(FUENTE, 10, "bold"), tags=vi)
         self.lineas_actividad = [
@@ -7328,10 +7451,11 @@ class App:
         self.btn_iniciar.colocar(x0, y, x1, y + 64)
         y += 64 + 20
 
-        alto = 2 * 64 + 12
+        alto = 3 * 64 + 12
         self._tarjeta(x0, y, x1, y + alto)
         self.sw_tope.colocar(x0 + 6, y + 6, x1 - 6, y + 70)
         self.sw_minimizar.colocar(x0 + 6, y + 70, x1 - 6, y + 134)
+        self.sw_nube.colocar(x0 + 6, y + 134, x1 - 6, y + 198)
         y += alto + 18
 
         y_pie = H - 24
