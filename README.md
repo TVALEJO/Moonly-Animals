@@ -73,12 +73,23 @@ Si el juego cambia algún botón y la macro deja de reconocerlo, usa `--calibrar
 
 ## Dónde guarda tus datos
 
-Tu historial de experiencia, el registro y las imágenes calibradas se quedan **solo en tu ordenador**:
+Tu historial de experiencia, el registro y las imágenes calibradas se quedan **en tu ordenador**:
 
 - Código (`moonly_animals.py`): en la carpeta `moonly_animals_datos/`, junto al archivo.
 - Windows (`.exe`): `%APPDATA%\Moonly Animals`
 - macOS (`.app`): `~/Library/Application Support/Moonly Animals`
 - Linux (ejecutable): `~/.local/share/moonly-animals`
+
+### Guardar en la nube (opcional)
+
+Activa **«Guardar en la nube»** en la ventana y tu historial y tus imágenes calibradas pasan a una carpeta **Moonly Animals** dentro de tu nube:
+
+- **OneDrive**, **Google Drive**, **iCloud Drive** o **Dropbox**: la app las detecta solas si tienes instalada su aplicación de escritorio.
+- ¿Usas otra nube o no la detecta? Te deja elegir la carpeta a mano.
+- Si juegas en varios ordenadores con la misma nube, el historial se une sin duplicar partidas.
+- Al desactivarlo, los datos vuelven a tu ordenador.
+
+No hace falta crear claves ni dar permisos a la app: la sincronización la hace la aplicación de tu nube.
 
 ## Compilar tú mismo
 
