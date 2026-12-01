@@ -50,6 +50,7 @@ CONFIG = {
     "reintento_empezar": 15.0,         # si EMPEZAR sigue visible, reintenta a los N s
     "retraso_inicio": 3.0,             # margen para volver al juego (modo --solo-macro)
     "umbral": 0.80,                    # 0-1: parecido mínimo para reconocer una imagen
+    "segundos_para_seguir": 15.0,      # «Compartir el ordenador»: sigue tras N s sin que lo uses
     "monitor": 1,                      # 1 = monitor principal
     "mac_gamehub_app": "/Applications/GameHub.app",
 }
@@ -5345,6 +5346,30 @@ class PlataformaBase:
     def click(self, x: int, y: int) -> None: raise NotImplementedError
     def capturar(self) -> Captura: raise NotImplementedError
 
+    # --- «Compartir el ordenador» ---------------------------------------------
+    # El sistema no distingue las teclas/clics de la macro de los tuyos (probado en
+    # macOS: un evento sintético también reinicia el contador de inactividad). Por
+    # eso la macro apunta cuándo envía ella algo: cualquier otra entrada es tuya.
+    _propio = -1e9      # time.monotonic() del último evento enviado por la macro
+    _ultima_real = -1e9
+
+    def _marcar_propio(self) -> None:
+        self._propio = time.monotonic()
+
+    def _segundos_sin_entrada(self) -> Optional[float]:
+        """Segundos desde la última entrada (de quien sea). None = no se puede saber."""
+        return None
+
+    def ultima_actividad_real(self) -> Optional[float]:
+        """time.monotonic() de la última vez que TÚ tocaste el ratón o el teclado."""
+        inactivo = self._segundos_sin_entrada()
+        if inactivo is None:
+            return None
+        ultima = time.monotonic() - inactivo
+        if ultima > self._propio + 0.3:  # no la provocó la macro
+            self._ultima_real = max(self._ultima_real, ultima)
+        return self._ultima_real
+
     def atender_lanzador(self, bib: "Biblioteca") -> bool:
         """Avisos del lanzador antes de que se abra el juego (solo GameHub en Mac)."""
         return False
@@ -5412,7 +5437,17 @@ class PlataformaWindows(PlataformaBase):
         self._INPUT, self._KI, self._MI = INPUT, KEYBDINPUT, MOUSEINPUT
         self._monitor_indice = monitor
 
+    def _segundos_sin_entrada(self) -> Optional[float]:
+        class LASTINPUTINFO(self._ct.Structure):
+            _fields_ = [("cbSize", self._ct.c_uint), ("dwTime", self._ct.c_uint)]
+        info = LASTINPUTINFO(self._ct.sizeof(LASTINPUTINFO), 0)
+        if not self._u32.GetLastInputInfo(self._ct.byref(info)):
+            return None
+        ahora = self._ct.windll.kernel32.GetTickCount() & 0xFFFFFFFF
+        return ((ahora - info.dwTime) & 0xFFFFFFFF) / 1000.0
+
     def _enviar(self, entrada) -> None:
+        self._marcar_propio()
         if self._u32.SendInput(1, self._ct.byref(entrada), self._ct.sizeof(entrada)) != 1:
             raise RuntimeError("Windows bloqueó la entrada simulada. Ejecuta la macro como administrador.")
 
@@ -5425,6 +5460,10 @@ class PlataformaWindows(PlataformaBase):
     def soltar(self, tecla: str) -> None: self._tecla(tecla, True)
 
     def click(self, x: int, y: int) -> None:
+        from ctypes import wintypes
+        antes = wintypes.POINT()
+        guardado = bool(self._u32.GetCursorPos(self._ct.byref(antes)))
+        self._marcar_propio()
         self._u32.SetCursorPos(x, y)
         time.sleep(0.06)
         for flag in (0x0002, 0x0004):  # botón izquierdo abajo / arriba
@@ -5432,6 +5471,10 @@ class PlataformaWindows(PlataformaBase):
             e.u.mi = self._MI(0, 0, 0, flag, 0, 0)
             self._enviar(e)
             time.sleep(0.04)
+        if guardado:  # el puntero vuelve a donde lo dejaste
+            time.sleep(0.15)
+            self._marcar_propio()
+            self._u32.SetCursorPos(antes.x, antes.y)
 
     def capturar(self) -> Captura:
         img, mon = self._capturar_mss()
@@ -5472,21 +5515,34 @@ class PlataformaMac(PlataformaBase):
 
     def _tecla(self, tecla: str, abajo: bool) -> None:
         ev = self.Q.CGEventCreateKeyboardEvent(self._fuente, self.TECLA[tecla], abajo)
+        self._marcar_propio()
         self.Q.CGEventPost(self.Q.kCGHIDEventTap, ev)
+
+    def _segundos_sin_entrada(self) -> Optional[float]:
+        return float(self.Q.CGEventSourceSecondsSinceLastEventType(
+            self.Q.kCGEventSourceStateHIDSystemState, self.Q.kCGAnyInputEventType))
 
     def presionar(self, tecla: str) -> None: self._tecla(tecla, True)
     def soltar(self, tecla: str) -> None: self._tecla(tecla, False)
 
     def click(self, x: int, y: int) -> None:
         Q = self.Q
+        antes = Q.CGEventGetLocation(Q.CGEventCreate(None))
+        self._marcar_propio()
         mover = Q.CGEventCreateMouseEvent(self._fuente, Q.kCGEventMouseMoved, (x, y), Q.kCGMouseButtonLeft)
         Q.CGEventPost(Q.kCGHIDEventTap, mover)
         time.sleep(0.12)  # que el juego registre el cursor encima antes de pulsar
         for tipo in (Q.kCGEventLeftMouseDown, Q.kCGEventLeftMouseUp):
             ev = Q.CGEventCreateMouseEvent(self._fuente, tipo, (x, y), Q.kCGMouseButtonLeft)
             Q.CGEventSetIntegerValueField(ev, Q.kCGMouseEventClickState, 1)
+            self._marcar_propio()
             Q.CGEventPost(Q.kCGHIDEventTap, ev)
             time.sleep(0.08)
+        # El puntero vuelve a donde lo dejaste (sin generar un evento de movimiento)
+        time.sleep(0.15)
+        self._marcar_propio()
+        Q.CGWarpMouseCursorPosition(antes)
+        Q.CGAssociateMouseAndMouseCursorPosition(True)
 
     def juego_delante(self) -> bool:
         """¿Se ve la ventana del juego por delante de las demás apps? Dato en vivo
@@ -5671,8 +5727,30 @@ class PlataformaLinux(PlataformaBase):
         time.sleep(0.5)  # el sistema tarda un momento en reconocer los dispositivos virtuales
 
     def _emitir(self, dispositivo, codigo: int, valor: int) -> None:
+        self._marcar_propio()
         dispositivo.write(self.e.EV_KEY, codigo, valor)
         dispositivo.syn()
+
+    def _segundos_sin_entrada(self) -> Optional[float]:
+        """Aquí sí se distingue: solo se leen teclados y ratones físicos."""
+        if not hasattr(self, "_reales"):
+            self._reales = []
+            for ruta in self.ev.list_devices():
+                with contextlib.suppress(OSError):
+                    d = self.ev.InputDevice(ruta)
+                    caps = d.capabilities()
+                    if "moonly-animals" not in d.name and (self.e.EV_REL in caps or self.e.EV_KEY in caps):
+                        self._reales.append(d)
+            self._ultima_fisica = -1e9
+        for d in self._reales:
+            with contextlib.suppress(OSError, BlockingIOError):
+                while d.read_one() is not None:
+                    self._ultima_fisica = time.monotonic()
+        return time.monotonic() - self._ultima_fisica
+
+    def ultima_actividad_real(self) -> Optional[float]:
+        inactivo = self._segundos_sin_entrada()
+        return None if inactivo is None else time.monotonic() - inactivo
 
     def presionar(self, tecla: str) -> None: self._emitir(self._teclado, self.TECLA[tecla], 1)
     def soltar(self, tecla: str) -> None: self._emitir(self._teclado, self.TECLA[tecla], 0)
@@ -5750,6 +5828,10 @@ class Control:
         self._alternar_pausa = threading.Event()  # el botón PAUSAR de la ventana
         self.al_pausar: List[Callable[[], None]] = []
         self.al_reanudar: List[Callable[[], None]] = []
+        # «Compartir el ordenador»: lo que toques en los primeros segundos (pulsar
+        # INICIAR, por ejemplo) no cuenta como «lo estás usando».
+        self.compartir = bool(leer_ajustes().get("compartir", True))
+        self._gracia = time.monotonic() + 4
 
     def pedir_pausa(self) -> None:
         """Seguro desde cualquier hilo: la pausa se aplica en el hilo de la macro."""
@@ -5776,14 +5858,46 @@ class Control:
                 self.p.sonido(1)
                 for f in self.al_reanudar:
                     f()
+        if f8 and not self._f8_antes:
+            self._gracia = time.monotonic() + 2  # pulsar F8 no es «usar el ordenador»
         self._f8_antes = f8
 
+    def _usando_ordenador(self) -> bool:
+        if not self.compartir:
+            return False
+        ultima = self.p.ultima_actividad_real()
+        return ultima is not None and ultima > self._gracia and time.monotonic() - ultima < 0.8
+
+    def _ceder(self) -> None:
+        """Estás usando el ratón o el teclado: la macro suelta todo y espera."""
+        espera = CONFIG["segundos_para_seguir"]
+        for f in self.al_pausar:
+            f()
+        decir(f"⏸ Estás usando el ordenador: sigo cuando lo dejes {espera:.0f} s")
+        estado("Esperando", f"Estás usando el ordenador. Sigo cuando no toques el ratón ni el "
+                            f"teclado durante {espera:.0f} s")
+        while True:
+            self._leer_atajos()
+            if not self.pausado:
+                ultima = self.p.ultima_actividad_real() or -1e9
+                if time.monotonic() - ultima >= espera:
+                    break
+            self._dormir(0.2)
+        self._gracia = time.monotonic() + 1
+        decir("▶  Sigo: ya no estás usando el ordenador")
+        estado("Reanudada", "")
+        for f in self.al_reanudar:
+            f()
+
     def revisar(self) -> None:
-        """Llamar a menudo. Lanza Detenido con F10 y se queda quieto en pausa."""
+        """Llamar a menudo. Lanza Detenido con F10, se queda quieto en pausa y se
+        aparta mientras usas el ordenador («Compartir el ordenador»)."""
         self._leer_atajos()
         while self.pausado:
             self._dormir(0.05)
             self._leer_atajos()
+        if self._usando_ordenador():
+            self._ceder()
 
     def esperar(self, segundos: float) -> None:
         fin = self.reloj() + segundos
@@ -7449,7 +7563,8 @@ class NavLateral:
 
 
 def leer_ajustes() -> Dict[str, object]:
-    ajustes: Dict[str, object] = {"minimizar": True, "parar_en_tope": True, "nube": None}
+    ajustes: Dict[str, object] = {"minimizar": True, "parar_en_tope": True, "nube": None,
+                                  "compartir": True}
     with contextlib.suppress(OSError, ValueError):
         ajustes.update(json.loads(AJUSTES.read_text("utf-8")))
     return ajustes
@@ -7487,7 +7602,7 @@ class App:
     CELDA = 40          # tamaño de la cuadrícula del fondo
     MARGEN = 12         # aire alrededor de la barra lateral y del panel
     RAIL = 212          # ancho de la barra lateral
-    VERSION = "1.2.0"
+    VERSION = "1.3.0"
     FPS_MS = 100        # 10 fps con la ventana delante (la cuadrícula va en subpíxeles: se ve fluida)
     FPS_FONDO_MS = 250  # 4 fps si la ventana está visible pero detrás de otra
     DIAS_GRAFICA = 14
@@ -7542,6 +7657,7 @@ class App:
         self.minimizar = tk.BooleanVar(value=ajustes["minimizar"])
         self.parar_en_tope = tk.BooleanVar(value=ajustes["parar_en_tope"])
         self.nube = tk.BooleanVar(value=COMPARTIDOS != DATOS)
+        self.compartir = tk.BooleanVar(value=ajustes["compartir"])
         self._construir()
         self._fijar_estado("Detenida", "Pulsa INICIAR: la macro sabe dónde está el juego y sigue sola")
         self.raiz.protocol("WM_DELETE_WINDOW", self.cerrar)
@@ -7555,7 +7671,10 @@ class App:
 
     def _guardar_ajustes(self) -> None:
         guardar_ajustes({"minimizar": self.minimizar.get(), "parar_en_tope": self.parar_en_tope.get(),
-                         "nube": str(COMPARTIDOS) if COMPARTIDOS != DATOS else None})
+                         "nube": str(COMPARTIDOS) if COMPARTIDOS != DATOS else None,
+                         "compartir": self.compartir.get()})
+        if self.control is not None:  # se aplica también con la macro en marcha
+            self.control.compartir = self.compartir.get()
 
     def _texto_nube(self) -> str:
         if COMPARTIDOS == DATOS:
@@ -7672,13 +7791,18 @@ class App:
                                          self._guardar_ajustes, va)
         self.sw_minimizar = InterruptorLienzo(self, self.minimizar, "Ocultar esta ventana al jugar",
                                               "Para no tapar el juego", self._guardar_ajustes, va)
+        self.sw_compartir = InterruptorLienzo(
+            self, self.compartir, "Compartir el ordenador",
+            f"Si usas el ratón o el teclado se aparta; sigue tras {CONFIG['segundos_para_seguir']:.0f} s sin usarlos",
+            self._guardar_ajustes, va)
         self.sw_nube = InterruptorLienzo(self, self.nube, "Guardar en la nube", self._texto_nube(),
                                          self._cambiar_nube, va)
         self.t_ajustes_info = lz.create_text(
             0, 0, anchor="nw", fill=C["tenue"], font=(FUENTE, 11), tags=("ui", va),
-            text="La nube es opcional: tu historial y tus imágenes calibradas se guardan en la "
-                 "carpeta «Moonly Animals» de OneDrive, Google Drive, iCloud Drive o Dropbox, y "
-                 "la app los lee de ahí. Sin cuentas ni claves: sincroniza la app de tu nube.")
+            text="El juego solo acepta el ratón y el teclado reales con su ventana delante, así que "
+                 "la macro no puede usar otros propios: con «Compartir el ordenador» se aparta "
+                 "mientras lo usas y deja el puntero donde lo tenías. La nube es opcional: historial "
+                 "e imágenes en la carpeta «Moonly Animals» de tu OneDrive, Google Drive, iCloud o Dropbox.")
 
         # --- Estadísticas (se dibujan en _pintar_estadisticas) ---
         lz.bind("<Configure>", lambda _e: self._pedir_maquetado())
@@ -7792,7 +7916,7 @@ class App:
 
     def _maquetar_ajustes(self, x0: float, x1: float, y: float, fin: float) -> None:
         lz = self.lz
-        filas = (self.sw_tope, self.sw_minimizar, self.sw_nube)
+        filas = (self.sw_tope, self.sw_compartir, self.sw_minimizar, self.sw_nube)
         alto = 74
         self._tarjeta(x0, y, x1, y + alto * len(filas) + 8)
         for i, sw in enumerate(filas):
