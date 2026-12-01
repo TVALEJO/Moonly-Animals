@@ -45,6 +45,18 @@ Windows puede avisar con «Windows protegió su PC» porque el programa no está
 4. Al terminar, lee la experiencia ganada, vuelve al lobby y empieza otra. Puede **pararse sola** al llegar al máximo diario de experiencia.
 5. Cierra sola los avisos del juego (anuncios, notas del parche, contraseña de la sala).
 
+### Compartir el ordenador
+
+Party Animals solo acepta el ratón y el teclado **reales** y solo con su ventana delante (lo probamos enviándole clics y teclas en segundo plano: los ignora). Por eso la macro no puede tener un ratón y un teclado propios.
+
+Lo que hace en su lugar, con **«Compartir el ordenador»** activado (en Ajustes, viene encendido):
+
+- Si mueves el ratón o tocas el teclado, la macro **suelta las teclas y se aparta**.
+- Cuando llevas 15 segundos sin tocar nada, **sigue sola** donde lo dejó.
+- Después de cada clic, el puntero **vuelve a donde lo tenías**.
+
+¿Quieres jugar o trabajar a la vez de verdad? Ejecuta la macro en otro ordenador o en una máquina virtual.
+
 **Nunca** entra en partidas online ni en «Partida rápida»: solo juega en salas privadas contra bots.
 
 ## Atajos
