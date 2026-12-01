@@ -1,10 +1,16 @@
-# Moonly Animals
+<p align="center"><img src="iconos/moonly-animals.png" width="120" alt="Logo de Moonly"></p>
+
+<h1 align="center">Moonly Animals</h1>
 
 Macro automática y gratuita para **Party Animals**. Crea sola una partida personalizada **privada contra bots**, la juega y vuelve a empezar, para que vayas sumando experiencia sin estar delante.
 
-Funciona en **Windows**, **macOS** y **Linux**. Es software libre (licencia MIT): puedes usarlo, copiarlo, modificarlo y compartirlo.
+Funciona en **Windows**, **macOS** y **Linux**, con una ventana al estilo de [Moonly Stream](https://github.com/TVALEJO/Moonly-Stream) en el morado de Moonly. Es software libre (licencia MIT): puedes usarlo, copiarlo, modificarlo y compartirlo.
 
 > Moonly Animals no tiene relación con Recreate Games ni con Party Animals. Es un proyecto de la comunidad. Úsalo bajo tu responsabilidad.
+
+| Inicio | Estadísticas | Ajustes |
+|---|---|---|
+| <img src="docs/inicio.png" width="260"> | <img src="docs/estadisticas.png" width="260"> | <img src="docs/ajustes.png" width="260"> |
 
 ## Descargar
 
