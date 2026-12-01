@@ -38,7 +38,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          pyinstaller --noconfirm --onefile --windowed --name "MoonlyAnimals" \
+          pyinstaller --noconfirm --onefile --windowed --name "MoonlyAnimals" --icon iconos/moonly-animals.ico \
             --hidden-import cv2 --hidden-import mss --hidden-import numpy moonly_animals.py
           mkdir -p salida
           cp dist/MoonlyAnimals.exe salida/MoonlyAnimals-Windows.exe
@@ -46,7 +46,7 @@ jobs:
       - name: Compilar (macOS → .dmg)
         if: runner.os == 'macOS'
         run: |
-          pyinstaller --noconfirm --windowed --name "Moonly Animals" \
+          pyinstaller --noconfirm --windowed --name "Moonly Animals" --icon iconos/moonly-animals.icns \
             --osx-bundle-identifier io.github.tvalejo.moonly-animals \
             --hidden-import Quartz --hidden-import ScreenCaptureKit --hidden-import Vision \
             --hidden-import cv2 --hidden-import mss --hidden-import numpy moonly_animals.py

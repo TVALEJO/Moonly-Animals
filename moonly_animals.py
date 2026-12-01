@@ -6812,6 +6812,265 @@ def abrir_carpeta(ruta: Path) -> None:
 # =============================================================================
 # 12. LA APP (VENTANA)
 # =============================================================================
+LOGO_PNG = (  # logo morado de Moonly, 120×120 (ventana y barra lateral)
+    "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"
+    "0lqdZ5mGLNhdGB/N3QFa+c6Cw5sVqFaOWMeD9x/l67ft46xzh5Ek4ELO/j0Nbv/yKC/btoFyGQwB9YFq1XDocIt3/D/f4NN/uQNj"
+    "DKVKQpoKraZn5coyv/pbZ/NHf3kBL3r5ACbNGB2bYHKijsuzWJ81If5fAqUkYK3DGk859Yh1OJfTarWYGG/g8gZbnib84nv7eN9H"
+    "hjn3aRXyzMT8Q+BfPzvBkUOOEAIuD0X92aMh5cDxfyV3x04Y+6gLpZ9Mp0s6j4kcSLeAJDFTKQ6MUYNRf3dnCMtZA2/vMSJv0IJw"
+    "ogQSU6Xh9nCwcUvXoshTXQ41u+lbURz9tadhTTESIviCeuo5sG+Mc85ZTk9/iUcfGWFwqMqe3ZOsWFlhzfoyD94/ihBwPlBKE5yH"
+    "27cfY89jU6zbWGbV2hpJYslyj3PKptNrPOeq5Tztkj6GllsqVSXLcupTSrPhyFsOlwW88wWNKEQemAbKNWXVWsPWH+nhup9fxmve"
+    "tIzzn17B2Gm1SlO4++t1PvkX42QZZEXd2oVAYkp4P8rD+36d3B+f964tZbL9iQtRE87ufwd96WkRIYyJkCTiqIbjH7x77M93JgBj"
+    "je/cN1x57kEx6RrVTEUQVcey8iVYqeK1UZSftGNyZSmTcRfIjaeaD1Jv7aCvejYhtBASNASMtYyOT/Glf3uYl/3kBdx/3yF27zrG"
+    "6tUD3Hf3OKs3lliztsKuxydIEouGQJpakkT48s37uOeuQ/zYS1bzkpdv5JwLliFGqE94Wi3lrHMGOGfLIN47xsZaPPpwnV2PNhkb"
+    "yWg2olB6aoZlwynVWkpvX8qqdRVWrE5ZtTqlXDUFXTfyuFXBJoajh1t89AOjHD/uClzbxEBKHUF7OTD2d9RbjxQFnDCvC55rfd6c"
+    "dB2JXKKa3chg+Xy8ttqRkhqTipAfGGh8577CpKsIcM36Q/9SSsov9jrlFbERtmzxlcPXcLR1d9e01xMHfM01d3Gh+cltLe6tXMC6"
+    "5a8DSTAmicO91CKS4HPh8mdu5Owtq7nty49x9lnrUCO0Gp5mnvG9e4+Q5QZbzL4yRqhULIkNBOdYNlziWc9dzfN/fB1nbxmgVisX"
+    "baGxxdRY6bAqNATERAw5Ul0EYwSXxVmWzkXgo1y11HoMYig2fYM1ht//zQP8499PUe2NjI/2JFtjLc41+PbOVzHVvD+a51mjnUXn"
+    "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"
+    "rkJggg=="
+)
+
+
 FUENTE = {"windows": "Segoe UI", "mac": "Avenir Next"}.get(SISTEMA, "DejaVu Sans")
 FUENTE_MONO = {"windows": "Consolas", "mac": "Menlo"}.get(SISTEMA, "DejaVu Sans Mono")
 
@@ -6846,14 +7105,14 @@ class FondoAnimado:
     REDUCCION = 2  # sin OpenCV: se amplía repitiendo píxeles (OpenCV solo en el hilo de la macro)
     VELOCIDAD = 7.0  # px/s de la cuadrícula
     # (posición relativa, color RGB, intensidad, amplitud px, ciclos/s)
-    MANCHAS = (((0.92, 0.02), (80, 38, 200), 0.65, (90, 70), 0.045),
-               ((0.02, 0.98), (24, 60, 170), 0.65, (100, 80), 0.035),
-               ((0.55, 0.50), (60, 34, 150), 0.35, (140, 120), 0.025))
+    MANCHAS = (((0.06, 0.04), (85, 24, 231), 0.70, (60, 90), 0.045),
+               ((0.18, 0.96), (58, 20, 160), 0.60, (70, 80), 0.035),
+               ((0.92, 0.88), (40, 14, 120), 0.40, (120, 90), 0.025))
 
     def __init__(self, C: Dict[str, str], celda: int) -> None:
         self.celda = celda
         hexa = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
-        self.base, self.color_rejilla = hexa(C["fondo"]), hexa("#3a2d8f")
+        self.base, self.color_rejilla = hexa(C["fondo"]), hexa(C["rejilla"])
         self.W = self.H = 0
 
     def redimensionar(self, W: int, H: int) -> None:
@@ -6917,12 +7176,12 @@ class BotonLienzo:
     en hover (~130 ms, ease-out) y escala 0.97 al pulsar. En Mac los tk.Button
     ignoran el color de fondo; así además se ve igual en los tres sistemas."""
 
-    ESTILOS = {  # relleno, hover, texto, borde
-        "primario": ("#7a5af5", "#8d72ff", "#ffffff", "#a48fff"),
-        "peligro": ("#e5484d", "#f05f64", "#ffffff", "#ff8a8e"),
-        "secundario": ("#1b1646", "#262062", "#ddd7ff", "#3a3279"),
-        "fantasma": ("#120e33", "#1c1748", "#b9b3e6", "#2a2360"),
-        "apagado": ("#15112e", "#15112e", "#5d5885", "#211c45"),
+    ESTILOS = {  # relleno, hover, texto, borde — planos, morado del logo
+        "primario": ("#5b21e6", "#6b35f0", "#ffffff", "#5b21e6"),
+        "peligro": ("#dc2626", "#e83b3b", "#ffffff", "#dc2626"),
+        "secundario": ("#18181b", "#222226", "#fafafa", "#2e2e33"),
+        "fantasma": ("#121216", "#1b1b20", "#a1a1aa", "#26262b"),
+        "apagado": ("#141417", "#141417", "#52525b", "#222226"),
     }
     ALIAS = {"verde": "primario", "rojo": "peligro", "naranja": "secundario"}
     PASOS = 8
@@ -6972,12 +7231,12 @@ class BotonLienzo:
         relleno, hover, texto, borde = self._estilo()
         t = _ease_out(self.mezcla)
         color = _mezclar(relleno, hover, t)
-        con_halo = self.activo and self.ALIAS.get(self.color, self.color) in ("primario", "peligro")
+        con_halo = False  # estilo plano
         halo = _mezclar(borde, self.fondo, 0.78 - 0.18 * t)
         # Sin halo se oculta (si no, taparía la cuadrícula del fondo con un marco opaco)
         self.lz.itemconfigure(self.halo, fill=halo, outline=halo, state="normal" if con_halo else "hidden")
         self.lz.itemconfigure(self.base, fill=color, outline=_mezclar(color, borde, 0.6))
-        self.lz.itemconfigure(self.brillo, fill=_mezclar(color, "#ffffff", 0.28 if self.activo else 0.06))
+        self.lz.itemconfigure(self.brillo, fill=color)
         self.lz.itemconfigure(self.texto, fill=texto)
 
     def _animar(self, objetivo: float) -> None:
@@ -7033,13 +7292,13 @@ class InterruptorLienzo:
     ANCHO, ALTO = 46, 26
 
     def __init__(self, app: "App", variable, titulo: str, detalle: str,
-                 al_cambiar: Optional[Callable[[], None]] = None) -> None:
+                 al_cambiar: Optional[Callable[[], None]] = None, vista: str = "vista_inicio") -> None:
         self.app, self.lz, self.var, self.al_cambiar = app, app.lz, variable, al_cambiar
         self.tag = f"interruptor{id(self)}"
         self.pos = 1.0 if variable.get() else 0.0
         self.caja = (0.0, 0.0, 0.0, 0.0)
         self.dentro, self.habilitado, self._anim = False, True, None
-        lz, C, etiquetas = self.lz, app.C, (self.tag, "ui", "vista_inicio")
+        lz, C, etiquetas = self.lz, app.C, (self.tag, "ui", vista)
         self.zona = lz.create_polygon(0, 0, 0, 0, smooth=True, splinesteps=10, tags=etiquetas)
         self.titulo = lz.create_text(0, 0, text=titulo, anchor="nw", font=(FUENTE, 13, "bold"),
                                      fill=C["texto"], tags=etiquetas)
@@ -7065,9 +7324,9 @@ class InterruptorLienzo:
 
     def colocar(self, x0: float, y0: float, x1: float, y1: float) -> None:
         self.caja = (x0, y0, x1, y1)
-        self.lz.coords(self.zona, *_redondeado(x0, y0, x1, y1, 14))
-        self.lz.coords(self.titulo, x0 + 16, y0 + 12)
-        self.lz.coords(self.detalle, x0 + 16, y0 + 34)
+        self.lz.coords(self.zona, *_redondeado(x0, y0, x1, y1, 8))
+        self.lz.coords(self.titulo, x0 + 16, y0 + 14)
+        self.lz.coords(self.detalle, x0 + 16, y0 + 36)
         self.lz.itemconfigure(self.detalle, width=max(80, x1 - x0 - self.ANCHO - 48))
         self.pintar()
 
@@ -7129,58 +7388,64 @@ class InterruptorLienzo:
         avanzar()
 
 
-class PestanasLienzo:
-    """Control segmentado (Inicio / Estadísticas) con un indicador que se desliza."""
+class NavLateral:
+    """Menú de la barra lateral (como Moonly Stream): icono + nombre + cifra a la
+    derecha; el elegido es una píldora rellena con borde fino."""
 
-    def __init__(self, app: "App", nombres: Tuple[str, ...], al_elegir: Callable[[int], None]) -> None:
-        self.app, self.lz, self.nombres, self.al_elegir = app, app.lz, nombres, al_elegir
-        self.elegida, self.pos, self._anim = 0, 0.0, None
-        self.caja = (0.0, 0.0, 0.0, 0.0)
+    ALTO = 42
+
+    def __init__(self, app: "App", elementos: Tuple[Tuple[str, str], ...],
+                 al_elegir: Callable[[int], None]) -> None:
+        self.app, self.lz, self.al_elegir = app, app.lz, al_elegir
+        self.elegida, self.encima = 0, None
+        self.cajas: List[Tuple[float, float, float, float]] = []
         C, lz = app.C, app.lz
-        self.fondo = lz.create_polygon(0, 0, 0, 0, smooth=True, splinesteps=10, fill=C["tarjeta"],
-                                       outline=C["borde"], tags="ui")
-        self.indicador = lz.create_polygon(0, 0, 0, 0, smooth=True, splinesteps=10, fill=C["violeta"],
-                                           outline=C["acento"], tags="ui")
-        self.textos = []
-        for i, nombre in enumerate(nombres):
-            tag = f"pestana{id(self)}_{i}"
-            t = lz.create_text(0, 0, text=nombre, font=(FUENTE, 12, "bold"), tags=("ui", tag))
+        self.filas = []
+        for i, (icono, nombre) in enumerate(elementos):
+            tag = f"nav{id(self)}_{i}"
+            fondo = lz.create_polygon(0, 0, 0, 0, smooth=True, splinesteps=10, tags=("ui", "nav", tag))
+            ico = lz.create_text(0, 0, text=icono, anchor="w", font=(FUENTE, 14), tags=("ui", "nav", tag))
+            txt = lz.create_text(0, 0, text=nombre, anchor="w", font=(FUENTE, 13, "bold"), tags=("ui", "nav", tag))
+            cifra = lz.create_text(0, 0, text="", anchor="e", font=(FUENTE, 12), tags=("ui", "nav", tag))
             lz.tag_bind(tag, "<ButtonRelease-1>", lambda _e, i=i: self.elegir(i))
-            lz.tag_bind(tag, "<Enter>", lambda _e: lz.configure(cursor="hand2"))
-            lz.tag_bind(tag, "<Leave>", lambda _e: lz.configure(cursor=""))
-            self.textos.append(t)
+            lz.tag_bind(tag, "<Enter>", lambda _e, i=i: self._hover(i))
+            lz.tag_bind(tag, "<Leave>", lambda _e: self._hover(None))
+            self.filas.append((fondo, ico, txt, cifra))
 
-    def colocar(self, x0: float, y0: float, x1: float, y1: float) -> None:
-        self.caja = (x0, y0, x1, y1)
-        self.lz.coords(self.fondo, *_redondeado(x0, y0, x1, y1, (y1 - y0) / 2))
-        ancho = (x1 - x0) / len(self.nombres)
-        for i, t in enumerate(self.textos):
-            self.lz.coords(t, x0 + ancho * (i + 0.5), (y0 + y1) / 2)
+    def colocar(self, x0: float, y0: float, x1: float) -> None:
+        self.cajas = []
+        for i, (fondo, ico, txt, cifra) in enumerate(self.filas):
+            y = y0 + i * (self.ALTO + 8)
+            self.cajas.append((x0, y, x1, y + self.ALTO))
+            self.lz.coords(fondo, *_redondeado(x0, y, x1, y + self.ALTO, 10))
+            self.lz.coords(ico, x0 + 14, y + self.ALTO / 2)
+            self.lz.coords(txt, x0 + 42, y + self.ALTO / 2)
+            self.lz.coords(cifra, x1 - 14, y + self.ALTO / 2)
         self.pintar()
 
+    def cifra(self, i: int, texto: str) -> None:
+        self.lz.itemconfigure(self.filas[i][3], text=texto)
+
     def pintar(self) -> None:
-        x0, y0, x1, y1 = self.caja
-        ancho = (x1 - x0) / len(self.nombres)
-        ix = x0 + ancho * self.pos
-        self.lz.coords(self.indicador, *_redondeado(ix + 3, y0 + 3, ix + ancho - 3, y1 - 3, (y1 - y0) / 2 - 3))
-        for i, t in enumerate(self.textos):
-            cerca = max(0.0, 1 - abs(self.pos - i))
-            self.lz.itemconfigure(t, fill=_mezclar(self.app.C["suave"], "#ffffff", cerca))
+        C = self.app.C
+        for i, (fondo, ico, txt, cifra) in enumerate(self.filas):
+            elegida, encima = i == self.elegida, i == self.encima
+            relleno = C["nav_sel"] if elegida else C["nav_hover"] if encima else ""
+            self.lz.itemconfigure(fondo, fill=relleno, outline=C["nav_borde"] if elegida else relleno)
+            self.lz.itemconfigure(txt, fill="#ffffff" if elegida else C["rail_texto"])
+            self.lz.itemconfigure(ico, fill="#ffffff" if elegida else C["rail_texto"])
+            self.lz.itemconfigure(cifra, fill=C["rail_texto"] if elegida else C["rail_tenue"])
+
+    def _hover(self, i: Optional[int]) -> None:
+        self.encima = i
+        self.lz.configure(cursor="hand2" if i is not None else "")
+        self.pintar()
 
     def elegir(self, i: int) -> None:
-        if i == self.elegida:
-            return
-        self.elegida, origen = i, self.pos
-        if self._anim:
-            self.lz.after_cancel(self._anim)
-        self.al_elegir(i)
-        pasos = 11  # ~180 ms
-
-        def avanzar(n: int = 1) -> None:
-            self.pos = origen + (i - origen) * _ease_out(n / pasos)
+        if i != self.elegida:
+            self.elegida = i
             self.pintar()
-            self._anim = self.lz.after(16, avanzar, n + 1) if n < pasos else None
-        avanzar()
+            self.al_elegir(i)
 
 
 def leer_ajustes() -> Dict[str, object]:
@@ -7206,18 +7471,23 @@ def _miles(n: int) -> str:
 
 
 class App:
-    C = {  # tokens: fondo profundo morado/azul, texto con contraste AA
-        "fondo": "#07051a", "tarjeta": "#120e33", "borde": "#2a2360", "brillo": "#3d3580",
-        "sombra": "#040310", "texto": "#f4f2ff", "suave": "#b9b3e6", "tenue": "#7d77a8",
-        "acento": "#a78bfa", "violeta": "#8b5cf6", "indigo": "#6366f1", "azul": "#3b82f6",
-        "exito": "#34d399", "aviso": "#fbbf24", "peligro": "#f87171",
-        "rejilla": "#251c5c", "fila_hover": "#191444", "apagado": "#211c45", "barra": "#2b2466",
+    C = {  # tokens al estilo Moonly Stream (plano, neutros zinc) con el morado del logo
+        "fondo": "#0d0620",        # fondo de la ventana (se ve en la barra lateral, animado)
+        "panel": "#0b0b0e", "tarjeta": "#121216", "borde": "#26262b", "brillo": "#26262b",
+        "sombra": "#000000", "texto": "#fafafa", "suave": "#a1a1aa", "tenue": "#71717a",
+        "acento": "#9d7bff", "violeta": "#6b35f0", "logo": "#5518e7", "indigo": "#6366f1",
+        "azul": "#3b82f6", "exito": "#22c55e", "aviso": "#f59e0b", "peligro": "#ef4444",
+        "rejilla": "#160b33", "fila_hover": "#18181d", "apagado": "#1c1c21", "barra": "#27272a",
+        "rail_borde": "#2c1a5c", "rail_texto": "#d9d0ff", "rail_tenue": "#8f82c4",
+        "nav_sel": "#2a1670", "nav_borde": "#5a3fd0", "nav_hover": "#1d0f4d",
     }
     FASE_COLOR = {"Detenida": "tenue", "Jugando": "exito", "En el lobby": "exito", "Pausada": "aviso",
                   "Error": "peligro", "Terminado": "tenue"}
     FASES_QUIETAS = ("Detenida", "Terminado", "Error", "Pausada")
     CELDA = 40          # tamaño de la cuadrícula del fondo
-    MARGEN = 22
+    MARGEN = 12         # aire alrededor de la barra lateral y del panel
+    RAIL = 212          # ancho de la barra lateral
+    VERSION = "1.2.0"
     FPS_MS = 100        # 10 fps con la ventana delante (la cuadrícula va en subpíxeles: se ve fluida)
     FPS_FONDO_MS = 250  # 4 fps si la ventana está visible pero detrás de otra
     DIAS_GRAFICA = 14
@@ -7235,8 +7505,14 @@ class App:
         self.raiz = tk.Tk()
         self.raiz.title("Moonly Animals")
         self.raiz.configure(bg=self.C["fondo"])
-        self.raiz.geometry("460x770")
-        self.raiz.minsize(420, 730)
+        self.raiz.geometry("800x640")
+        self.raiz.minsize(720, 600)
+        try:  # logo de Moonly como icono de la ventana y en la barra lateral
+            self.logo = tk.PhotoImage(data=LOGO_PNG)
+            self.logo_mini = self.logo.subsample(3)  # 40 px
+            self.raiz.iconphoto(True, self.logo)
+        except Exception:  # noqa: BLE001 — Tk antiguo sin PNG: sin logo, nada más
+            self.logo = self.logo_mini = None
         self.cola: "queue.Queue[tuple]" = queue.Queue()
         self.hilo: Optional[threading.Thread] = None
         self.control: Optional[Control] = None
@@ -7341,45 +7617,73 @@ class App:
         self.lz = lz = tk.Canvas(self.raiz, bg=C["fondo"], highlightthickness=0, bd=0)
         lz.pack(fill="both", expand=True)
 
-        self.t_titulo = lz.create_text(0, 0, text="Moonly Animals", anchor="nw", fill=C["texto"],
-                                       font=(FUENTE, 22, "bold"), tags="ui")
-        self.pestanas = PestanasLienzo(self, ("Inicio", "Estadísticas"), self._cambiar_vista)
+        # --- Barra lateral: logo, nombre, menú y versión ---
+        self.rail = lz.create_polygon(0, 0, 0, 0, smooth=True, splinesteps=12, fill="",
+                                      outline=C["rail_borde"], tags="ui")
+        self.i_logo = lz.create_image(0, 0, image=self.logo_mini, anchor="nw", tags="ui") \
+            if self.logo_mini else None
+        self.t_titulo = lz.create_text(0, 0, text="Moonly Animals", anchor="w", fill="#ffffff",
+                                       font=(FUENTE, 16, "bold"), tags="ui")
+        self.t_seccion = lz.create_text(0, 0, text="M A C R O", anchor="w", fill=C["rail_tenue"],
+                                        font=(FUENTE, 10, "bold"), tags="ui")
+        self.nav = NavLateral(self, (("▶", "Inicio"), ("▥", "Estadísticas"), ("⚙", "Ajustes")),
+                              self._cambiar_vista)
+        tecla = "fn + F10" if SISTEMA == "mac" else "F10"
+        self.chip = lz.create_polygon(0, 0, 0, 0, smooth=True, fill=C["nav_hover"], outline=C["rail_borde"],
+                                      tags="ui")
+        self.t_chip = lz.create_text(0, 0, text=tecla, anchor="w", fill=C["rail_texto"],
+                                     font=(FUENTE_MONO, 10, "bold"), tags="ui")
+        self.t_pie = lz.create_text(0, 0, text="detiene la macro", anchor="w", fill=C["rail_tenue"],
+                                    font=(FUENTE, 11), tags="ui")
+        self.t_version = lz.create_text(0, 0, text=f"v{self.VERSION}", anchor="w", fill=C["rail_tenue"],
+                                        font=(FUENTE_MONO, 10), tags="ui")
+
+        # --- Panel principal ---
+        self.panel = lz.create_polygon(0, 0, 0, 0, smooth=True, splinesteps=12, fill=C["panel"],
+                                       outline=C["borde"], tags="panel")
+        # Franja de estado (arriba del panel, en todas las vistas)
+        self.halo = lz.create_oval(0, 0, 0, 0, width=0, tags="ui")
+        self.punto = lz.create_oval(0, 0, 0, 0, width=0, tags="ui")
+        self.t_fase = lz.create_text(0, 0, anchor="nw", fill=C["texto"], font=(FUENTE, 16, "bold"), tags="ui")
+        self.t_detalle = lz.create_text(0, 0, anchor="nw", fill=C["suave"], font=(FUENTE, 12), tags="ui")
+        self.t_hoy = lz.create_text(0, 0, anchor="nw", fill=C["suave"], font=(FUENTE, 12), tags="ui")
+        self.t_sesion = lz.create_text(0, 0, anchor="ne", fill=C["tenue"], font=(FUENTE_MONO, 11), tags="ui")
+        self.barra_fondo = lz.create_polygon(0, 0, 0, 0, smooth=True, fill=C["barra"], outline="", tags="ui")
+        self.barra = lz.create_polygon(0, 0, 0, 0, smooth=True, fill=C["violeta"], outline="", tags="ui")
+        self.linea_estado = lz.create_line(0, 0, 0, 0, fill=C["borde"], tags="ui")
+        self.t_vista = lz.create_text(0, 0, anchor="nw", fill=C["texto"], font=(FUENTE, 20, "bold"), tags="ui")
 
         # --- Inicio ---
         vi = ("ui", "vista_inicio")
-        self.halo = lz.create_oval(0, 0, 0, 0, width=0, tags=vi)
-        self.punto = lz.create_oval(0, 0, 0, 0, width=0, tags=vi)
-        self.t_fase = lz.create_text(0, 0, anchor="nw", fill=C["texto"], font=(FUENTE, 17, "bold"), tags=vi)
-        self.t_detalle = lz.create_text(0, 0, anchor="nw", fill=C["suave"], font=(FUENTE, 12), tags=vi)
-        self.t_hoy = lz.create_text(0, 0, anchor="nw", fill=C["suave"], font=(FUENTE, 12), tags=vi)
-        self.t_sesion = lz.create_text(0, 0, anchor="ne", fill=C["tenue"], font=(FUENTE_MONO, 11), tags=vi)
-        self.barra_fondo = lz.create_polygon(0, 0, 0, 0, smooth=True, fill=C["barra"], outline="", tags=vi)
-        self.barra = lz.create_polygon(0, 0, 0, 0, smooth=True, fill=C["violeta"], outline="", tags=vi)
-        self.btn_iniciar = BotonLienzo(lz, "▶   INICIAR", self.alternar, "verde", (FUENTE, 18, "bold"),
-                                       C["fondo"], radio=18)
+        self.btn_iniciar = BotonLienzo(lz, "▶   INICIAR", self.alternar, "verde", (FUENTE, 17, "bold"),
+                                       C["panel"], radio=10)
         lz.addtag_withtag("vista_inicio", self.btn_iniciar.tag)
-        self.sw_tope = InterruptorLienzo(self, self.parar_en_tope, "Parar en el máximo diario",
-                                         "Cuando la partida ya no da XP, se apaga sola",
-                                         self._guardar_ajustes)
-        self.sw_minimizar = InterruptorLienzo(self, self.minimizar, "Ocultar esta ventana al jugar",
-                                              "Para no tapar el juego", self._guardar_ajustes)
-        self.sw_nube = InterruptorLienzo(self, self.nube, "Guardar en la nube", self._texto_nube(),
-                                         self._cambiar_nube)
-        self.t_actividad = lz.create_text(0, 0, text="ACTIVIDAD", anchor="nw", fill=C["tenue"],
-                                          font=(FUENTE, 10, "bold"), tags=vi)
+        self.t_actividad = lz.create_text(0, 0, text="Actividad", anchor="nw", fill=C["texto"],
+                                          font=(FUENTE, 13, "bold"), tags=vi)
         self.lineas_actividad = [
             (lz.create_oval(0, 0, 0, 0, width=0, tags=vi),
              lz.create_text(0, 0, anchor="w", fill=C["suave"], font=(FUENTE, 12), tags=vi))
-            for _ in range(4)]
-        tecla = "fn + F10" if SISTEMA == "mac" else "F10"
-        self.chip = lz.create_polygon(0, 0, 0, 0, smooth=True, fill=C["tarjeta"], outline=C["borde"], tags=vi)
-        self.t_chip = lz.create_text(0, 0, text=tecla, anchor="w", fill=C["texto"],
-                                     font=(FUENTE_MONO, 10, "bold"), tags=vi)
-        self.t_pie = lz.create_text(0, 0, text="detiene la macro desde el juego", anchor="w",
-                                    fill=C["tenue"], font=(FUENTE, 11), tags=vi)
+            for _ in range(8)]
+
+        # --- Ajustes ---
+        va = "vista_ajustes"
+        self.sw_tope = InterruptorLienzo(self, self.parar_en_tope, "Parar en el máximo diario",
+                                         "Cuando la partida ya no da XP, se apaga sola",
+                                         self._guardar_ajustes, va)
+        self.sw_minimizar = InterruptorLienzo(self, self.minimizar, "Ocultar esta ventana al jugar",
+                                              "Para no tapar el juego", self._guardar_ajustes, va)
+        self.sw_nube = InterruptorLienzo(self, self.nube, "Guardar en la nube", self._texto_nube(),
+                                         self._cambiar_nube, va)
+        self.t_ajustes_info = lz.create_text(
+            0, 0, anchor="nw", fill=C["tenue"], font=(FUENTE, 11), tags=("ui", va),
+            text="La nube es opcional: tu historial y tus imágenes calibradas se guardan en la "
+                 "carpeta «Moonly Animals» de OneDrive, Google Drive, iCloud Drive o Dropbox, y "
+                 "la app los lee de ahí. Sin cuentas ni claves: sincroniza la app de tu nube.")
 
         # --- Estadísticas (se dibujan en _pintar_estadisticas) ---
         lz.bind("<Configure>", lambda _e: self._pedir_maquetado())
+
+    VISTAS = ("Inicio", "Estadísticas", "Ajustes")
 
     def _cambiar_vista(self, i: int) -> None:
         self.vista = i
@@ -7392,13 +7696,10 @@ class App:
         self._maquetar_pendiente = self.raiz.after(10, self._maquetar)
 
     def _tarjeta(self, x0: float, y0: float, x1: float, y1: float, tag: str = "tarjeta") -> None:
-        """Superficie «cristal»: sombra teñida, borde de 1 px y brillo especular arriba."""
-        C, lz, r = self.C, self.lz, 18
-        lz.create_polygon(*_redondeado(x0, y0 + 6, x1, y1 + 8, r), smooth=True, splinesteps=12,
-                          fill=_mezclar(C["sombra"], C["violeta"], 0.10), outline="", tags=("tarjeta", tag))
-        lz.create_polygon(*_redondeado(x0, y0, x1, y1, r), smooth=True, splinesteps=12,
+        """Superficie plana (Moonly Stream): relleno sólido y borde fino, 10 px de radio."""
+        C, lz = self.C, self.lz
+        lz.create_polygon(*_redondeado(x0, y0, x1, y1, 10), smooth=True, splinesteps=12,
                           fill=C["tarjeta"], outline=C["borde"], tags=("tarjeta", tag))
-        lz.create_line(x0 + r, y0 + 1, x1 - r, y0 + 1, fill=C["brillo"], tags=("tarjeta", tag))
 
     def _maquetar(self) -> None:
         self._maquetar_pendiente = None
@@ -7408,75 +7709,100 @@ class App:
             return
         self._dibujar_fondo(W, H)
         lz.delete("tarjeta", "stats")
-        x0, x1 = m, W - m
-        lz.coords(self.t_titulo, x0, 24)
-        self.pestanas.colocar(x0, 68, x1, 106)
-        y = 126
+
+        # Barra lateral
+        rx0, rx1 = m, m + self.RAIL
+        lz.coords(self.rail, *_redondeado(rx0, m, rx1, H - m, 16))
+        if self.i_logo is not None:
+            lz.coords(self.i_logo, rx0 + 16, m + 18)
+        lz.coords(self.t_titulo, rx0 + (66 if self.i_logo is not None else 18), m + 38)
+        lz.coords(self.t_seccion, rx0 + 20, m + 96)
+        self.nav.colocar(rx0 + 10, m + 114, rx1 - 10)
+        total = len(self.historial.partidas)
+        self.nav.cifra(1, _miles(total) if total else "")
+        y_pie = H - m - 58
+        lz.coords(self.t_chip, rx0 + 26, y_pie)
+        b = lz.bbox(self.t_chip) or (0, 0, rx0 + 80, 0)
+        lz.coords(self.chip, *_redondeado(rx0 + 16, y_pie - 12, b[2] + 10, y_pie + 12, 7))
+        lz.coords(self.t_pie, b[2] + 18, y_pie)
+        lz.coords(self.t_version, rx0 + 20, H - m - 24)
+
+        # Panel principal
+        px0, px1, py0, py1 = rx1 + m, W - m, m, H - m
+        lz.coords(self.panel, *_redondeado(px0, py0, px1, py1, 16))
+        x0, x1 = px0 + 24, px1 - 24
+        y = self._maquetar_estado(px0, px1, x0, x1, py0)
+        lz.coords(self.t_vista, x0, y + 22)
+        lz.itemconfigure(self.t_vista, text=self.VISTAS[self.vista])
+        y += 68
+        lz.itemconfigure("vista_inicio", state="normal" if self.vista == 0 else "hidden")
+        lz.itemconfigure("vista_ajustes", state="normal" if self.vista == 2 else "hidden")
         if self.vista == 0:
-            lz.itemconfigure("vista_inicio", state="normal")
-            self._maquetar_inicio(x0, x1, y, H)
+            self._maquetar_inicio(x0, x1, y, py1 - 20)
+        elif self.vista == 1:
+            self._pintar_estadisticas(x0, x1, y, py1 - 20)
         else:
-            lz.itemconfigure("vista_inicio", state="hidden")
-            self._pintar_estadisticas(x0, x1, y, H)
-        # Orden de capas: fondo → cuadrícula → tarjetas → contenido
+            self._maquetar_ajustes(x0, x1, y, py1 - 20)
+        # Orden de capas: fondo → panel → tarjetas → contenido
         lz.tag_raise("rejilla", "aurora")
-        lz.tag_raise("tarjeta", "rejilla")
+        lz.tag_raise("panel", "rejilla")
+        lz.tag_raise("tarjeta", "panel")
         lz.tag_raise("ui", "tarjeta")
         lz.tag_raise("stats", "tarjeta")
         lz.tag_raise(self.punto, self.halo)
-        lz.tag_raise(self.pestanas.indicador, self.pestanas.fondo)
-        for t in self.pestanas.textos:
-            lz.tag_raise(t, self.pestanas.indicador)
+        for fondo, *textos in self.nav.filas:
+            for item in textos:
+                lz.tag_raise(item, fondo)
 
-    def _maquetar_inicio(self, x0: float, x1: float, y: float, H: float) -> None:
+    def _maquetar_estado(self, px0: float, px1: float, x0: float, x1: float, y: float) -> float:
+        """Franja de arriba (como «Watching…» en Moonly Stream): estado, hoy y progreso."""
         lz = self.lz
-        # Estado + hoy
-        lz.coords(self.punto, x0 + 20, y + 26, x0 + 32, y + 38)
-        lz.coords(self.t_fase, x0 + 44, y + 19)
-        lz.coords(self.t_detalle, x0 + 20, y + 54)
-        lz.itemconfigure(self.t_detalle, width=x1 - x0 - 40)
-        abajo = (lz.bbox(self.t_detalle) or (0, 0, 0, y + 72))[3]
-        lz.coords(self.t_sesion, x1 - 18, y + 23)
-        lz.coords(self.t_hoy, x0 + 20, abajo + 12)
-        by = abajo + 40
-        lz.coords(self.barra_fondo, *_redondeado(x0 + 20, by, x1 - 20, by + 8, 4))
-        self.caja_barra = (x0 + 20, by, x1 - 20, by + 8)
-        con_barra = self.historial.maximo_diario() or self.historial.tope_hoy()
-        fin = by + 24 if con_barra else abajo + 38
-        self._tarjeta(x0, y, x1, fin)
-        self.caja_estado = (x0, y)
+        self.centro_punto = (x0 + 6, y + 34)
+        lz.coords(self.punto, x0, y + 28, x0 + 12, y + 40)
+        lz.coords(self.t_fase, x0 + 24, y + 21)
+        lz.coords(self.t_sesion, x1, y + 25)
+        lz.coords(self.t_detalle, x0, y + 52)
+        lz.itemconfigure(self.t_detalle, width=x1 - x0)
+        abajo = (lz.bbox(self.t_detalle) or (0, 0, 0, y + 70))[3]
+        lz.coords(self.t_hoy, x0, abajo + 8)
+        by = abajo + 36
+        self.caja_barra = (x0, by, x1, by + 6)
+        lz.coords(self.barra_fondo, *_redondeado(x0, by, x1, by + 6, 3))
         self._pintar_hoy()
-        y = fin + 18
+        fin = by + 22 if (self.historial.maximo_diario() or self.historial.tope_hoy()) else abajo + 38
+        lz.coords(self.linea_estado, px0 + 1, fin, px1 - 1, fin)
+        return fin
 
-        self.btn_iniciar.colocar(x0, y, x1, y + 64)
-        y += 64 + 20
-
-        alto = 3 * 64 + 12
-        self._tarjeta(x0, y, x1, y + alto)
-        self.sw_tope.colocar(x0 + 6, y + 6, x1 - 6, y + 70)
-        self.sw_minimizar.colocar(x0 + 6, y + 70, x1 - 6, y + 134)
-        self.sw_nube.colocar(x0 + 6, y + 134, x1 - 6, y + 198)
-        y += alto + 18
-
-        y_pie = H - 24
-        fin_act = y_pie - 26
-        self._tarjeta(x0, y, x1, max(fin_act, y + 60))
+    def _maquetar_inicio(self, x0: float, x1: float, y: float, fin: float) -> None:
+        lz = self.lz
+        self.btn_iniciar.colocar(x0, y, x1, y + 56)
+        y += 56 + 18
+        self._tarjeta(x0, y, x1, max(fin, y + 80))
         lz.coords(self.t_actividad, x0 + 18, y + 14)
-        fila = y + 46
+        fila = y + 52
         for punto, texto in self.lineas_actividad:
-            visible = fila < fin_act - 10
+            visible = fila < fin - 14
             lz.coords(punto, x0 + 20, fila - 3, x0 + 26, fila + 3)
-            lz.coords(texto, x0 + 36, fila)
-            lz.itemconfigure(texto, width=x1 - x0 - 56)
+            lz.coords(texto, x0 + 38, fila)
+            lz.itemconfigure(texto, width=x1 - x0 - 58)
             for item in (punto, texto):
                 lz.itemconfigure(item, state="normal" if visible else "hidden")
-            fila += 26
+            fila += 28
         self._pintar_actividad()
 
-        lz.coords(self.t_chip, x0 + 10, y_pie)
-        b = lz.bbox(self.t_chip)
-        lz.coords(self.chip, *_redondeado(x0, y_pie - 11, b[2] + 10, y_pie + 11, 7))
-        lz.coords(self.t_pie, b[2] + 18, y_pie)
+    def _maquetar_ajustes(self, x0: float, x1: float, y: float, fin: float) -> None:
+        lz = self.lz
+        filas = (self.sw_tope, self.sw_minimizar, self.sw_nube)
+        alto = 74
+        self._tarjeta(x0, y, x1, y + alto * len(filas) + 8)
+        for i, sw in enumerate(filas):
+            fy = y + 4 + i * alto
+            sw.colocar(x0 + 4, fy, x1 - 4, fy + alto)
+            if i:
+                lz.create_line(x0 + 16, fy, x1 - 16, fy, fill=self.C["borde"], tags=("tarjeta",))
+        y += alto * len(filas) + 8 + 16
+        lz.coords(self.t_ajustes_info, x0 + 2, y)
+        lz.itemconfigure(self.t_ajustes_info, width=x1 - x0 - 4)
 
     def _pintar_hoy(self) -> None:
         hoy = self.historial.dias().get(Historial._dia(time.time()), {})
@@ -7493,7 +7819,7 @@ class App:
         x0, y0, x1, y1 = getattr(self, "caja_barra", (0, 0, 0, 0))
         fraccion = 1.0 if hoy.get("tope_en") is not None else (min(1.0, xp / maximo) if maximo else 0.0)
         # La barra de progreso solo tiene sentido cuando ya se conoce el máximo diario
-        con_barra = self.vista == 0 and (maximo or hoy.get("tope_en") is not None)
+        con_barra = bool(maximo or hoy.get("tope_en") is not None)
         self.lz.itemconfigure(self.barra_fondo, state="normal" if con_barra else "hidden")
         if fraccion > 0.02:
             self.lz.coords(self.barra, *_redondeado(x0, y0, x0 + (x1 - x0) * fraccion, y1, 4))
@@ -7543,7 +7869,7 @@ class App:
         claves = [Historial._dia(hoy - 86400 * i) for i in range(self.DIAS_GRAFICA - 1, -1, -1)]
         con_xp = any(dias.get(k, {}).get("xp_leida") for k in claves)
         valores = [(dias.get(k, {}).get("xp", 0) if con_xp else dias.get(k, {}).get("partidas", 0)) for k in claves]
-        alto_g = 210
+        alto_g = max(110, min(210, H - y - 70 - 16 - 70))  # H = borde inferior útil
         self._tarjeta(x0, y, x1, y + alto_g + 70, "stats")
         lz.create_text(x0 + 18, y + 14, text=("XP POR DÍA" if con_xp else "PARTIDAS POR DÍA") + f" · {self.DIAS_GRAFICA} DÍAS", anchor="nw",
                        fill=C["tenue"], font=(FUENTE, 10, "bold"), tags=t)
@@ -7551,7 +7877,7 @@ class App:
             # Leyenda de la línea discontinua, arriba a la derecha (no tapa las barras)
             lz.create_text(x1 - 18, y + 14, text="máximo diario", anchor="ne",
                            fill=C["exito"], font=(FUENTE, 10), tags=t)
-            lz.create_line(x1 - 106, y + 21, x1 - 90, y + 21, fill=C["exito"], dash=(4, 3), tags=t)
+            lz.create_line(x1 - 132, y + 21, x1 - 114, y + 21, fill=C["exito"], dash=(4, 3), tags=t)
         else:
             lz.create_text(x1 - 18, y + 14, text=f"últimos {self.DIAS_GRAFICA} días", anchor="ne",
                            fill=C["tenue"], font=(FUENTE, 10), tags=t)
@@ -7565,7 +7891,7 @@ class App:
             alto = (gy1 - gy0) * v / tope
             es_hoy = i == len(valores) - 1
             lz.create_polygon(*_redondeado(bx0, gy0, bx1, gy1, 3), smooth=True,
-                              fill=_mezclar(C["tarjeta"], C["barra"], 0.45), outline="", tags=t)
+                              fill=_mezclar(C["tarjeta"], C["barra"], 0.55), outline="", tags=t)
             if v:
                 color = C["acento"] if es_hoy else C["violeta"]
                 if con_xp and dias.get(claves[i], {}).get("tope_en") is not None:  # día con el máximo
@@ -7619,7 +7945,7 @@ class App:
             except Exception as e:  # noqa: BLE001
                 logging.getLogger("macro").debug("Fondo animado desactivado: %s", e)
                 self.fondo_vivo = None
-        for cx, cy, radio, color in ((W * 0.9, -20, 320, "#3a1d93"), (W * 0.0, H + 30, 360, "#14307f")):
+        for cx, cy, radio, color in ((W * 0.05, -20, 340, "#3d17a8"), (W * 0.15, H + 30, 360, "#26106e")):
             pasos = 10
             for i in range(pasos):
                 r = radio * (1 - i / pasos)
@@ -7682,16 +8008,15 @@ class App:
         return self.FPS_MS if delante else self.FPS_FONDO_MS if visible else 500
 
     def _latido(self) -> None:
-        x0, y0 = getattr(self, "caja_estado", (0, 0))
-        cx, cy = x0 + 26, y0 + 32
+        cx, cy = getattr(self, "centro_punto", (0, 0))
         if not self.latiendo or self.quieto:
             self.lz.coords(self.halo, cx - 6, cy - 6, cx + 6, cy + 6)
-            self.lz.itemconfigure(self.halo, fill=_mezclar(self.color_estado, self.C["tarjeta"], 0.7))
+            self.lz.itemconfigure(self.halo, fill=_mezclar(self.color_estado, self.C["panel"], 0.7))
             return
         fase = (self.tiempo % 1.6) / 1.6
         r = 6 + 9 * _ease_out(fase)
         self.lz.coords(self.halo, cx - r, cy - r, cx + r, cy + r)
-        self.lz.itemconfigure(self.halo, fill=_mezclar(self.color_estado, self.C["tarjeta"], 0.45 + 0.55 * fase))
+        self.lz.itemconfigure(self.halo, fill=_mezclar(self.color_estado, self.C["panel"], 0.45 + 0.55 * fase))
 
     # ------------------------------- estado ---------------------------------
     def _fijar_estado(self, fase: str, detalle: str = "") -> None:
