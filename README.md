@@ -4,11 +4,11 @@
 
 Macro automática y gratuita para **Party Animals**. Crea sola una partida personalizada **privada contra bots**, la juega y vuelve a empezar, para que vayas sumando experiencia sin estar delante.
 
-Funciona en **Windows**, **macOS** y **Linux**, con una ventana al estilo de [Moonly Stream](https://github.com/TVALEJO/Moonly-Stream) en el morado de Moonly. Es software libre (licencia MIT): puedes usarlo, copiarlo, modificarlo y compartirlo.
+Funciona en **Windows**, **macOS** y **Linux**, con una ventana propia: un zorro que duerme mientras la macro está parada y corre hacia la luna cuando juega. Su sitio en el horizonte es la XP que llevas hoy. Es software libre (licencia MIT): puedes usarlo, copiarlo, modificarlo y compartirlo.
 
 > Moonly Animals no tiene relación con Recreate Games ni con Party Animals. Es un proyecto de la comunidad. Úsalo bajo tu responsabilidad.
 
-| Inicio | Estadísticas | Ajustes |
+| Inicio | Datos | Ajustes |
 |---|---|---|
 | <img src="docs/inicio.png" width="260"> | <img src="docs/estadisticas.png" width="260"> | <img src="docs/ajustes.png" width="260"> |
 
@@ -66,7 +66,7 @@ Lo que hace en su lugar, con **«Compartir el ordenador»** activado (en Ajustes
 | Pausar / reanudar | `F8` | `fn + F8` |
 | Detener | `F10` | `fn + F10` |
 
-También puedes usar los botones **INICIAR / DETENER** de la ventana.
+También puedes usar el botón **Iniciar / Detener** de la ventana.
 
 ## Usar el código
 
