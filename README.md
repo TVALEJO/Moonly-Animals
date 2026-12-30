@@ -4,7 +4,7 @@
 
 Macro automática y gratuita para **Party Animals**. Crea sola una partida personalizada **privada contra bots**, la juega y vuelve a empezar, para que vayas sumando experiencia sin estar delante.
 
-Funciona en **Windows**, **macOS** y **Linux**, con una ventana propia: un zorro que duerme mientras la macro está parada y corre hacia la luna cuando juega. Su sitio en el horizonte es la XP que llevas hoy. Es software libre (licencia MIT): puedes usarlo, copiarlo, modificarlo y compartirlo.
+Funciona en **Windows**, **macOS** y **Linux**, con una ventana propia: un zorro de peluche con guantes de boxeo que duerme tirado mientras la macro está parada, espera en guardia en las pausas y corre hacia la luna cuando juega. Su sitio en el horizonte es la XP que llevas hoy. Es software libre (licencia MIT): puedes usarlo, copiarlo, modificarlo y compartirlo.
 
 > Moonly Animals no tiene relación con Recreate Games ni con Party Animals. Es un proyecto de la comunidad. Úsalo bajo tu responsabilidad.
 
