@@ -25,6 +25,7 @@ Macro libre (MIT) para Party Animals: crea partidas privadas contra bots, las ju
 - **Todo el programa es un solo archivo**: `moonly_animals.py` (Python 3.9+). Debe seguir así y funcionar en Windows, macOS y Linux.
 - Se ejecuta con `python3 moonly_animals.py`; la primera vez instala solo lo que le falta en un entorno aislado. Opciones útiles: `--consola`, `--iniciar`, `--solo-macro`, `--sin-abrir`, `--calibrar NOMBRE`, `--listar`.
 - Reconoce los botones del juego por imagen (OpenCV + mss). Si el juego cambia un botón, se recalibra con `--calibrar`.
+- La ventana (sección 12) usa Tk. El fondo es la clase `Cielo`: lo quieto se pinta una vez por tamaño y solo se mueve la franja de arriba. Los 48 fotogramas del zorro van dentro del archivo en `ZORRO_WEBP`. Placas, azulejos e iconos son imágenes con borde suave (`Laminas`).
 - En Mac, Party Animals se abre a través de GameHub y necesita permisos de Grabación de pantalla y Accesibilidad.
 - Los datos del usuario (historial, registro, imágenes calibradas) se quedan en su equipo o en su nube (OneDrive, Google Drive, iCloud Drive o Dropbox). Nunca los subas al repo (`moonly_animals_datos/` está en `.gitignore`).
 
